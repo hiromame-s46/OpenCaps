@@ -9,7 +9,7 @@
 OpenCaps は、Caps Lock のオン／オフで Mac のスリープを防ぐオープンソースの macOS アプリです。
 Caps Lock をオンにしても大文字固定にならず、**小文字のまま入力でき、Shift で大文字**になります。キーボードの Caps Lock は「スリープ防止スイッチ」としてそのまま使えます。
 
-UI とオンボーディングは [Nani](https://nani.now/ja) の雰囲気（淡いブルーのキャンバス、白い角丸カード、丸ゴシックの太い見出し、マスコット、曲線の矢印、ピル型ボタン）にインスパイアされています。日本語インターフェースです。
+淡いブルーのキャンバスに白い角丸カード、丸ゴシックの太い見出し、マスコット、曲線の矢印、ピル型ボタンを取り入れた日本語インターフェースです。
 
 ![ホーム画面](previews/home-on.png)
 
@@ -320,18 +320,17 @@ export NOTARY_PROFILE=opencaps-notary
 
 ## クレジット
 
-- UI の方向性は [Nani](https://nani.now/ja) にインスパイアされています。OpenCaps は Nani とは無関係の独立したプロジェクトです。
 - Caps Lock の状態読み取り・切り替えとイベントタップの考え方は [Capsomnia](https://github.com/fuji-mak/Capsomnia) を参考にしています。OpenCaps は独自の UI・設定・ヘルパー方式（sudoers を変更しないリース方式）を採用しています。
 
 ---
 
 ## English
 
-OpenCaps is an open-source macOS menu bar app that turns **Caps Lock into a keep-awake switch** while keeping typing normal: Caps Lock no longer forces uppercase, and Shift still types uppercase. It prevents idle sleep while Caps Lock is on, optionally keeps the display awake, supports an auto-off timer, and can keep a MacBook awake with the lid closed via a small privileged helper that watches a lease file (no sudoers changes, fail-safe after 4 seconds). The UI is in Japanese and is inspired by [Nani](https://nani.now/ja).
+OpenCaps is an open-source macOS menu bar app that turns **Caps Lock into a keep-awake switch** while keeping typing normal: Caps Lock no longer forces uppercase, and Shift still types uppercase. It prevents idle sleep while Caps Lock is on, optionally keeps the display awake, supports an auto-off timer, and can keep a MacBook awake with the lid closed via a small privileged helper that watches a lease file (no sudoers changes, fail-safe after 4 seconds). The UI is in Japanese, with a pale blue canvas, rounded white cards, rounded heavy typography, a keycap mascot, curly arrows, and pill-shaped buttons.
 
 - **Requirements:** macOS 14+, Apple Silicon or Intel Mac.
 - **Install:** download `OpenCaps-x.y.z.dmg` from Releases and drag the app to Applications, run `./scripts/install.sh`, or build from source with `./scripts/build-app.sh`.
-- **First launch:** release builds are ad-hoc signed; right-click → Open if Gatekeeper blocks the app. Grant Accessibility access in the onboarding flow so the app can strip only the Caps Lock modifier flag. Closed-lid mode requires a one-time administrator password.
+- **First launch:** release builds are ad-hoc signed; on macOS 14 right-click → Open if Gatekeeper blocks the app, and on macOS 15 or later allow it under System Settings → Privacy & Security → Open Anyway. Grant Accessibility access in the onboarding flow so the app can strip only the Caps Lock modifier flag. Closed-lid mode requires a one-time administrator password.
 - **Privacy:** no network access, no telemetry, no key content stored or transmitted.
 - **Build & test:** `swift test`, `./scripts/build-app.sh`, `./scripts/package-release.sh`.
 - **License:** MIT (code and artwork); bundled M PLUS Rounded 1c font under SIL OFL 1.1.
