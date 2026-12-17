@@ -1,0 +1,104 @@
+name: バグ報告 / Bug Report
+description: うまく動かないこと・クラッシュ・表示の崩れを報告する
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        バグ報告ありがとうございます。セキュリティ上の問題はここには書かず、SECURITY.md の手順で非公開に報告してください。
+        （不具合の一般的な情報は Issue で共有して構いません。）
+  - type: input
+    id: macos-version
+    attributes:
+      label: macOS のバージョン
+      placeholder: "例: macOS 15.2"
+    validations:
+      required: true
+  - type: input
+    id: mac-model
+    attributes:
+      label: Mac のモデル / チップ
+      placeholder: "例: MacBook Air M2 / Mac mini M1"
+    validations:
+      required: true
+  - type: input
+    id: opencaps-version
+    attributes:
+      label: OpenCaps のバージョン
+      placeholder: "例: 1.0.0（設定画面またはメニューバーのポップオーバーに表示）"
+    validations:
+      required: true
+  - type: dropdown
+    id: install-method
+    attributes:
+      label: インストール方法
+      options:
+        - DMG（Releases からダウンロード）
+        - scripts/install.sh
+        - ソースからビルド（build-app.sh）
+        - その他
+    validations:
+      required: true
+  - type: dropdown
+    id: helper-installed
+    attributes:
+      label: 「蓋を閉じてもスリープしない」ヘルパーをセットアップしていますか？
+      options:
+        - セットアップしていない
+        - セットアップ済み・「準備OK」または「作動中」と表示されている
+        - セットアップしたが「要確認」と表示される
+        - わからない
+    validations:
+      required: true
+  - type: dropdown
+    id: accessibility
+    attributes:
+      label: アクセシビリティの許可はオンになっていますか？
+      options:
+        - オンになっている（「準備OK」と表示される）
+        - オフになっている（「許可が必要」と表示される）
+        - わからない
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 起きたこと
+      description: 実際に表示されたメッセージや画面のスクリーンショットがあれば添えてください。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順
+      placeholder: |
+        1. Caps Lock をオンにする
+        2. 蓋を閉じる
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期待していたこと
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: ログ（任意）
+      description: ヘルパー関連の不具合では、以下の内容を貼ってください。
+      placeholder: |
+        pmset -g | grep -i sleepdisabled
+        cat "/Library/Application Support/OpenCaps/awake-lease"
+        tail -n 50 /Library/Logs/OpenCaps/helper.err.log
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 確認しました
+      options:
+        - label: 既存の Issue を検索し、同じ内容がないことを確認しました
+          required: true
+        - label: キー入力内容など機密情報をこの Issue に含めていません
+          required: true
