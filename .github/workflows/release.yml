@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & publish release
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify tag matches app version
+        run: |
+          VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' resources/Info.plist)"
+          if [[ "${GITHUB_REF_NAME}" != "v${VERSION}" ]]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match Info.plist version v${VERSION}" >&2
+            exit 1
+          fi
+          grep -q "version = \"${VERSION}\"" Sources/OpenCapsCore/AppInfo.swift
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+
+      - name: Validate scripts
+        run: zsh -n scripts/*.sh resources/scripts/*.sh
+
+      - name: Run tests
+        run: swift test
+
+      - name: Build universal app bundle (ad-hoc signed)
+        run: ./scripts/build-app.sh release
+
+      - name: Package DMG, ZIP and checksums
+        run: ./scripts/package-release.sh --skip-build
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            "dist/release/OpenCaps-${VERSION}.dmg" \
+            "dist/release/OpenCaps-${VERSION}.zip" \
+            "dist/release/SHA256SUMS.txt" \
+            --title "OpenCaps ${GITHUB_REF_NAME}" \
+            --generate-notes \
+            --verify-tag

@@ -1,0 +1,35 @@
+name: 機能提案 / Feature Request
+description: 新しい機能や改善のアイデアを提案する
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        OpenCaps は「Caps Lock をスイッチに、必要な機能だけをシンプルに」という方針の小さなアプリです。
+        提案がシンプルさを保つ助けになるか、ぜひ教えてください。
+  - type: textarea
+    id: problem
+    attributes:
+      label: 困っていること・実現したいこと
+      description: どんな場面で、何に困っていますか？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 提案する解決方法
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 検討した代替案
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 方針の確認
+      options:
+        - label: 既存の Issue を検索し、同じ提案がないことを確認しました
+          required: true
+        - label: ネットワーク通信・テレメトリ・キー入力内容の保存を必要とする提案ではありません
+          required: true
