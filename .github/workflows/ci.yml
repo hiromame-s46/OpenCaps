@@ -12,7 +12,7 @@ permissions:
 jobs:
   build-and-test:
     name: Build & test (macOS)
-    runs-on: macos-15-intel
+    runs-on: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@v7
