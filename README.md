@@ -84,8 +84,7 @@ UI とオンボーディングは [Nani](https://nani.now/ja) の雰囲気（淡
 必要環境：macOS 14 以降、Swift 5.9 以降のツールチェーン（Command Line Tools のみで OK、Xcode 不要、外部依存なし）。
 
 ```sh
-# 公開したリポジトリの URL を指定してクローン
-git clone https://github.com/<your-account>/OpenCaps.git
+git clone https://github.com/hiromame-s46/OpenCaps.git
 cd OpenCaps
 
 # アプリをビルド（dist/OpenCaps.app を生成、ad-hoc 署名）
