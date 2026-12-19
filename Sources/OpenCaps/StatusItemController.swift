@@ -45,23 +45,29 @@ final class StatusItemController: NSObject {
 
     private func updateIcon(_ iconState: StatusIconState) {
         guard let button = statusItem.button else { return }
-        let symbolName = iconState == .awake ? "capslock.fill" : "capslock"
-        let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: "OpenCaps") ?? NSImage(systemSymbolName: "key.fill", accessibilityDescription: "OpenCaps")
-        image?.isTemplate = true
+        let mascot = CapsMascotView(mood: iconState == .asleep ? .asleep : .awake, size: 66)
+            .overlay(alignment: .topTrailing) {
+                if iconState == .attention {
+                    Circle()
+                        .fill(Color.red)
+                        .overlay(Circle().strokeBorder(.white, lineWidth: 3))
+                        .frame(width: 21, height: 21)
+                }
+            }
+        let image = ImageRenderer(content: mascot).nsImage
+        image?.size = NSSize(width: 22, height: 22)
         button.image = image
         button.appearsDisabled = false
 
         switch iconState {
         case .asleep:
-            button.contentTintColor = nil
             button.toolTip = "OpenCaps — おやすみ中"
         case .awake:
-            button.contentTintColor = NSColor(calibratedRed: 0.24, green: 0.57, blue: 0.98, alpha: 1.0)
             button.toolTip = "OpenCaps — スリープ防止中"
         case .attention:
-            button.contentTintColor = NSColor(calibratedRed: 0.93, green: 0.38, blue: 0.32, alpha: 1.0)
             button.toolTip = "OpenCaps — 確認が必要です"
         }
+        button.setAccessibilityLabel(button.toolTip)
     }
 
     @objc private func handleClick(_ sender: NSStatusBarButton) {
