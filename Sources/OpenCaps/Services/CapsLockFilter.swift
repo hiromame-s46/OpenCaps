@@ -20,7 +20,7 @@ final class CapsLockFilter {
     private(set) var state: CapsLockFilterState = .inactive
 
     private var eventTap: CFMachPort?
-    private var runLoopSource: CFRunLoopSource?
+    private var worker: FilterWorker?
 
     var isActive: Bool {
         guard state == .active, let eventTap else { return false }
@@ -49,13 +49,20 @@ final class CapsLockFilter {
             (CGEventMask(1) << CGEventType.keyDown.rawValue) |
             (CGEventMask(1) << CGEventType.keyUp.rawValue)
 
+        let worker = FilterWorker(onCapsLockKey: onCapsLockKey)
+        worker.onFailure = { [weak self, weak worker] in
+            DispatchQueue.main.async { [weak self, weak worker] in
+                guard let self, let worker, self.worker === worker else { return }
+                self.updateState(.unavailable)
+            }
+        }
         guard let eventTap = CGEvent.tapCreate(
             tap: .cgSessionEventTap,
             place: .headInsertEventTap,
             options: .defaultTap,
             eventsOfInterest: eventMask,
             callback: capsLockFilterCallback,
-            userInfo: Unmanaged.passUnretained(self).toOpaque()
+            userInfo: Unmanaged.passUnretained(worker).toOpaque()
         ) else {
             updateState(.unavailable)
             return .unavailable
@@ -68,9 +75,8 @@ final class CapsLockFilter {
         }
 
         self.eventTap = eventTap
-        runLoopSource = source
-        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
-        CGEvent.tapEnable(tap: eventTap, enable: true)
+        self.worker = worker
+        worker.start(tap: eventTap, source: source)
 
         guard CGEvent.tapIsEnabled(tap: eventTap) else {
             stop()
@@ -83,15 +89,9 @@ final class CapsLockFilter {
     }
 
     func stop() {
-        if let eventTap {
-            CGEvent.tapEnable(tap: eventTap, enable: false)
-            CFMachPortInvalidate(eventTap)
-        }
-        if let runLoopSource {
-            CFRunLoopRemoveSource(CFRunLoopGetMain(), runLoopSource, .commonModes)
-        }
+        worker?.stop()
+        worker = nil
         eventTap = nil
-        runLoopSource = nil
         state = .inactive
     }
 
@@ -100,31 +100,68 @@ final class CapsLockFilter {
         state = newState
         onStateChange?(newState)
     }
+}
 
-    fileprivate func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
+/// The tap must never wait for SwiftUI rendering or main-thread hardware reads.
+/// The thread retains the callback context until the tap has been invalidated.
+private final class FilterWorker {
+    let onCapsLockKey: (() -> Void)?
+    var onFailure: (() -> Void)?
+    private let finished = DispatchSemaphore(value: 0)
+    private var loop: CFRunLoop!
+    private var tap: CFMachPort!
+
+    init(onCapsLockKey: (() -> Void)?) {
+        self.onCapsLockKey = onCapsLockKey
+    }
+
+    func start(tap: CFMachPort, source: CFRunLoopSource) {
+        let ready = DispatchSemaphore(value: 0)
+        let thread = Thread { [self] in
+            self.tap = tap
+            loop = CFRunLoopGetCurrent()
+            CFRunLoopAddSource(loop, source, .defaultMode)
+            CGEvent.tapEnable(tap: tap, enable: true)
+            ready.signal()
+            CFRunLoopRun()
+            CFMachPortInvalidate(tap)
+            CFRunLoopRemoveSource(loop, source, .defaultMode)
+            finished.signal()
+        }
+        thread.name = "OpenCaps.Input"
+        thread.qualityOfService = .userInteractive
+        thread.start()
+        ready.wait()
+    }
+
+    func stop() {
+        let loop = self.loop!
+        CFRunLoopPerformBlock(loop, CFRunLoopMode.defaultMode.rawValue) {
+            CFRunLoopStop(loop)
+        }
+        CFRunLoopWakeUp(loop)
+        finished.wait()
+    }
+
+    func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-            guard let eventTap else {
-                updateState(.unavailable)
-                return Unmanaged.passUnretained(event)
-            }
-            CGEvent.tapEnable(tap: eventTap, enable: true)
-            let reenabled = CGEvent.tapIsEnabled(tap: eventTap)
-            if !reenabled {
-                updateState(.unavailable)
-            } else if state != .active {
-                updateState(.active)
-            }
+            CGEvent.tapEnable(tap: tap, enable: true)
+            if !CGEvent.tapIsEnabled(tap: tap) { onFailure?() }
             return Unmanaged.passUnretained(event)
         }
 
-        let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
-        event.flags = CapsLockEventPolicy.sanitizedFlags(event.flags)
-
-        if CapsLockEventPolicy.shouldSuppress(eventType: type, keyCode: keyCode) {
+        if type == .flagsChanged,
+           CapsLockEventPolicy.shouldSuppress(
+               eventType: type, keyCode: event.getIntegerValueField(.keyboardEventKeycode)
+           ) {
             onCapsLockKey?()
             return nil
         }
 
+        let flags = event.flags
+        if flags.contains(.maskAlphaShift) {
+            event.flags = CapsLockEventPolicy.sanitizedFlags(flags)
+        }
         return Unmanaged.passUnretained(event)
     }
 }
@@ -133,6 +170,6 @@ private let capsLockFilterCallback: CGEventTapCallBack = { _, type, event, userI
     guard let userInfo else {
         return Unmanaged.passUnretained(event)
     }
-    let filter = Unmanaged<CapsLockFilter>.fromOpaque(userInfo).takeUnretainedValue()
+    let filter = Unmanaged<FilterWorker>.fromOpaque(userInfo).takeUnretainedValue()
     return filter.handle(type: type, event: event)
 }
