@@ -23,6 +23,11 @@ enum Preferences {
         ])
     }
 
+    static var menuOnly: Bool {
+        get { defaults.bool(forKey: "MenuOnly") }
+        set { defaults.set(newValue, forKey: "MenuOnly") }
+    }
+
     static var preventAllCaps: Bool {
         get { defaults.bool(forKey: Key.preventAllCaps) }
         set { defaults.set(newValue, forKey: Key.preventAllCaps) }

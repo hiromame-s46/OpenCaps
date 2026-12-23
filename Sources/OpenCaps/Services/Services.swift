@@ -24,7 +24,7 @@ final class SleepPreventionService {
                 let result = IOPMAssertionCreateWithName(
                     "PreventUserIdleSystemSleep" as CFString,
                     IOPMAssertionLevel(kIOPMAssertionLevelOn),
-                    "OpenCaps: Caps Lock is on" as CFString,
+                    "OpenCaps: sleep prevention is on" as CFString,
                     &assertionID
                 )
                 if result == kIOReturnSuccess {
@@ -39,7 +39,7 @@ final class SleepPreventionService {
                 }
                 activityToken = ProcessInfo.processInfo.beginActivity(
                     options: options,
-                    reason: "OpenCaps: Caps Lock is on"
+                    reason: "OpenCaps: sleep prevention is on"
                 )
             }
         } else if isHoldingSystem {

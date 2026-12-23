@@ -15,7 +15,7 @@ struct HomeView: View {
                     HelperCard()
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                typingCard
+                if !state.menuOnly { typingCard }
             }
             .padding(.top, 44)
             .padding(.horizontal, 24)
@@ -26,7 +26,10 @@ struct HomeView: View {
     // MARK: Hero
 
     private var heroSubtitle: String {
-        guard state.capsLockOn else {
+        if state.menuOnly {
+            return "メニューバーのアイコンからスリープ防止を切り替えられます。"
+        }
+        guard state.preventionOn else {
             return "Caps Lock を押すと、Mac が眠らなくなります。"
         }
         if state.helperInstalled {
@@ -40,12 +43,12 @@ struct HomeView: View {
             HStack(alignment: .center, spacing: 6) {
                 VStack(alignment: .leading, spacing: 0) {
                     StatusPill(
-                        text: state.capsLockOn ? "スリープ防止中" : "おやすみ中",
-                        tone: state.capsLockOn ? .blue : .neutral,
+                        text: state.preventionOn ? "スリープ防止中" : "おやすみ中",
+                        tone: state.preventionOn ? .blue : .neutral,
                         showsDot: true
                     )
 
-                    Text(state.capsLockOn ? "まだまだ、起きてる。" : "ひとやすみ。")
+                    Text(state.preventionOn ? "まだまだ、起きてる。" : "ひとやすみ。")
                         .font(OpenCapsFont.display(34))
                         .foregroundStyle(Palette.ink)
                         .lineLimit(1)
@@ -61,35 +64,39 @@ struct HomeView: View {
 
                     Spacer(minLength: 10)
 
-                    HStack(spacing: 10) {
-                        if state.capsLockOn {
-                            Button {
-                                state.toggleCapsLock()
-                            } label: {
-                                HeroActionLabel(title: "おやすみにする")
+                    if state.menuOnly {
+                        StatusPill(text: "メニューバーのみ", tone: .neutral)
+                    } else {
+                        HStack(spacing: 10) {
+                            if state.preventionOn {
+                                Button {
+                                    state.togglePrevention()
+                                } label: {
+                                    HeroActionLabel(title: "おやすみにする")
+                                }
+                                .buttonStyle(SecondaryButtonStyle(fontSize: 14, horizontal: 20, vertical: 12))
+                                .disabled(state.isTogglingCapsLock)
+                            } else {
+                                Button {
+                                    state.togglePrevention()
+                                } label: {
+                                    HeroActionLabel(title: "Caps Lock をオンにする")
+                                }
+                                .buttonStyle(PrimaryButtonStyle(fontSize: 14, horizontal: 20, vertical: 12))
+                                .disabled(state.isTogglingCapsLock)
                             }
-                            .buttonStyle(SecondaryButtonStyle(fontSize: 14, horizontal: 20, vertical: 12))
-                            .disabled(state.isTogglingCapsLock)
-                        } else {
-                            Button {
-                                state.toggleCapsLock()
-                            } label: {
-                                HeroActionLabel(title: "Caps Lock をオンにする")
-                            }
-                            .buttonStyle(PrimaryButtonStyle(fontSize: 14, horizontal: 20, vertical: 12))
-                            .disabled(state.isTogglingCapsLock)
-                        }
 
-                        Text("キーボードの Caps Lock でもOK")
-                            .font(OpenCapsFont.body(11, weight: .medium))
-                            .foregroundStyle(Palette.inkMuted)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
+                            Text("キーボードの Caps Lock でもOK")
+                                .font(OpenCapsFont.body(11, weight: .medium))
+                                .foregroundStyle(Palette.inkMuted)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                HeroKeyScene(isOn: state.capsLockOn)
+                HeroKeyScene(isOn: state.preventionOn)
                     .frame(width: 252, height: 230)
             }
             .padding(.horizontal, 24)
@@ -281,7 +288,7 @@ private struct TimerCard: View {
     }
 
     private var caption: String {
-        if let remaining = state.remainingSeconds, state.capsLockOn, state.autoOffMinutes > 0 {
+        if let remaining = state.remainingSeconds, state.preventionOn, state.autoOffMinutes > 0 {
             return "残り \(TimerPolicy.formatRemaining(remaining))"
         }
         if state.autoOffMinutes > 0 {
@@ -301,7 +308,7 @@ private struct TimerCard: View {
                             .foregroundStyle(Palette.ink)
                         Text(caption)
                             .font(OpenCapsFont.body(11, weight: .medium))
-                            .foregroundStyle(state.remainingSeconds != nil && state.capsLockOn ? Palette.blueDeep : Palette.inkMuted)
+                            .foregroundStyle(state.remainingSeconds != nil && state.preventionOn ? Palette.blueDeep : Palette.inkMuted)
                             .lineLimit(1)
                             .minimumScaleFactor(0.85)
                     }
@@ -345,7 +352,7 @@ private struct DisplayCard: View {
                     .font(OpenCapsFont.label(14.5))
                     .foregroundStyle(Palette.ink)
                     .padding(.top, 10)
-                Text("Caps Lock オン中、画面が自動で暗くなりません。")
+                Text("スリープ防止中、画面が自動で暗くなりません。")
                     .font(OpenCapsFont.body(11.5))
                     .foregroundStyle(Palette.inkMuted)
                     .lineSpacing(2)
@@ -433,7 +440,7 @@ private struct HelperCard: View {
         case .notInstalled:
             return ""
         case .ready:
-            return "Caps Lock オンで作動します。"
+            return "スリープ防止オンで作動します。"
         case .starting:
             return "蓋を閉じても眠らないよう準備中…"
         case .awake:

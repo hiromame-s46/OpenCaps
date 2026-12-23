@@ -48,7 +48,7 @@ struct OnboardingView: View {
             HStack {
                 Button {
                     guard step > 0 else { return }
-                    withAnimation(.easeInOut(duration: 0.22)) { step -= 1 }
+                    withAnimation(.easeInOut(duration: 0.22)) { step = state.menuOnly ? 0 : step - 1 }
                 } label: {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 13, weight: .bold))
@@ -63,6 +63,18 @@ struct OnboardingView: View {
                 .accessibilityLabel("戻る")
 
                 Spacer()
+
+                if step == 0 {
+                    Button("メニューバーのみで使う") {
+                        state.setMenuOnly(true)
+                        withAnimation(.easeInOut(duration: 0.22)) { step = 3 }
+                    }
+                    .disabled(state.isTogglingCapsLock)
+                    .buttonStyle(.plain)
+                    .font(OpenCapsFont.label(13))
+                    .foregroundStyle(Palette.blueDeep)
+                    .padding(.trailing, 16)
+                }
 
                 Button("あとで") {
                     state.finishOnboarding()
@@ -125,9 +137,10 @@ struct OnboardingView: View {
                 .padding(.top, 10)
 
             Button {
+                state.setMenuOnly(false)
                 withAnimation(.easeInOut(duration: 0.22)) { step = 1 }
             } label: {
-                Text("はじめる")
+                Text(state.menuOnly ? "Caps Lock と連携する" : "はじめる")
             }
             .buttonStyle(PrimaryButtonStyle(fontSize: 17, horizontal: 58, vertical: 16))
             .padding(.top, 26)
@@ -234,7 +247,7 @@ struct OnboardingView: View {
             SectionHeading(
                 title: state.helperInstalled ? "準備完了！" : "最後に、蓋を閉じる準備。",
                 subtitle: state.helperInstalled
-                    ? "Caps Lock をオンにすれば、蓋を閉じても作業を続けられます。"
+                    ? "スリープ防止をオンにすれば、蓋を閉じても作業を続けられます。"
                     : "MacBook の蓋を閉じても動かすには、一度だけ管理者パスワードが必要です。"
             )
 
@@ -356,7 +369,7 @@ struct OnboardingView: View {
 
     private var finishSetupDescription: String {
         if state.helperInstalled {
-            return "セットアップ済み。Caps Lock オン中は蓋を閉じても動き続けます。"
+            return "セットアップ済み。スリープ防止中は蓋を閉じても動き続けます。"
         }
         if state.helperBusy {
             return "管理者の確認を待っています…"

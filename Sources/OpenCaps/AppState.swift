@@ -27,7 +27,8 @@ enum StatusIconState: Equatable {
 final class AppState: NSObject, ObservableObject {
     // MARK: Published state
 
-    @Published var capsLockOn = false
+    @Published private(set) var menuOnly = false
+    @Published var preventionOn = false
     @Published var capsLockAvailable = true
     @Published var filterState: CapsLockFilterState = .inactive
 
@@ -88,6 +89,7 @@ final class AppState: NSObject, ObservableObject {
             return
         }
 
+        menuOnly = Preferences.menuOnly
         preventAllCaps = Preferences.preventAllCaps
         keepDisplayAwake = Preferences.keepDisplayAwake
         let storedAutoOff = Preferences.autoOffMinutes
@@ -112,7 +114,7 @@ final class AppState: NSObject, ObservableObject {
         helperInstalled = true
         helperPhase = .ready
         filterState = .active
-        capsLockOn = false
+        preventionOn = false
     }
 
     private static var isInApplicationsFolder: Bool {
@@ -149,7 +151,7 @@ final class AppState: NSObject, ObservableObject {
             }
         }
 
-        if autoOffMinutes == 0 {
+        if menuOnly || autoOffMinutes == 0 {
             setTimerEnd(nil)
         }
         if !helperInstalled {
@@ -162,11 +164,7 @@ final class AppState: NSObject, ObservableObject {
         resyncFilter(promptForPermission: false)
 
         if helperInstalled {
-            if capsLockOn {
-                _ = helper.writeLease(true)
-            } else {
-                _ = helper.writeLease(false)
-            }
+            if !capsLockAvailable || menuOnly { _ = helper.writeLease(false) }
             verifySleepState()
         }
         refreshHelperPhase()
@@ -189,16 +187,7 @@ final class AppState: NSObject, ObservableObject {
     }
 
     private func installTimers() {
-        let caps = Timer(
-            timeInterval: 0.1,
-            target: self,
-            selector: #selector(handleCapsTimer),
-            userInfo: nil,
-            repeats: true
-        )
-        caps.tolerance = 0.02
-        RunLoop.main.add(caps, forMode: .common)
-        capsTimer = caps
+        if !menuOnly { startCapsPolling() }
 
         let ui = Timer(
             timeInterval: 0.5,
@@ -214,12 +203,25 @@ final class AppState: NSObject, ObservableObject {
 
     // MARK: Caps Lock polling
 
+    private func startCapsPolling() {
+        let caps = Timer(
+            timeInterval: 0.1,
+            target: self,
+            selector: #selector(handleCapsTimer),
+            userInfo: nil,
+            repeats: true
+        )
+        caps.tolerance = 0.02
+        RunLoop.main.add(caps, forMode: .common)
+        capsTimer = caps
+    }
+
     @objc private func handleCapsTimer() {
         refreshCapsLock()
     }
 
     private func refreshCapsLock(initial: Bool = false) {
-        guard !preview else { return }
+        guard !preview, !menuOnly else { return }
         guard let state = hardwareReader.currentState() else {
             if capsLockAvailable {
                 capsLockAvailable = false
@@ -230,45 +232,27 @@ final class AppState: NSObject, ObservableObject {
             capsLockAvailable = true
         }
 
-        let changed = state != capsLockOn
-        guard changed || initial else { return }
+        guard initial || state != preventionOn else { return }
+        setPrevention(state, resumeTimer: initial)
+    }
 
-        let wasOn = capsLockOn
-        capsLockOn = state
+    private func setPrevention(_ enabled: Bool, resumeTimer: Bool = false) {
+        preventionOn = enabled
         now = Date()
-
-        if state {
-            if !(initial && timerEndsAt != nil) {
-                setTimerEnd(TimerPolicy.endDate(now: now, minutes: autoOffMinutes))
-            }
-            if autoOffMinutes == 0 {
-                setTimerEnd(nil)
-            }
-        } else {
-            setTimerEnd(nil)
-            remainingSeconds = nil
+        if !enabled || !resumeTimer || timerEndsAt == nil {
+            setTimerEnd(enabled ? TimerPolicy.endDate(now: now, minutes: autoOffMinutes) : nil)
         }
-
-        if changed || !initial {
-            preventionChangedAt = Date()
-            verifyCounter = 99
-            applyPrevention()
-            refreshHelperPhase()
-            updateStatusIcon()
-        } else if wasOn {
-            // Initial launch with Caps Lock already on.
-            preventionChangedAt = Date()
-            verifyCounter = 99
-            applyPrevention()
-            refreshHelperPhase()
-            updateStatusIcon()
-        }
+        preventionChangedAt = now
+        verifyCounter = 99
+        applyPrevention()
+        refreshHelperPhase()
+        updateStatusIcon()
     }
 
     private func applyPrevention() {
-        sleepService.update(system: capsLockOn, display: keepDisplayAwake)
+        sleepService.update(system: preventionOn, display: keepDisplayAwake)
         guard helperInstalled else { return }
-        _ = helper.writeLease(capsLockOn)
+        _ = helper.writeLease(preventionOn)
     }
 
     // MARK: UI tick
@@ -276,20 +260,20 @@ final class AppState: NSObject, ObservableObject {
     @objc private func handleUITimer() {
         now = Date()
 
-        if let endsAt = timerEndsAt, capsLockOn {
+        if let endsAt = timerEndsAt, preventionOn {
             let remaining = TimerPolicy.remainingSeconds(now: now, endDate: endsAt)
             if remaining != remainingSeconds {
                 remainingSeconds = remaining
             }
             if remaining == 0, !isTogglingCapsLock {
-                requestSetCapsLock(false)
+                requestPrevention(false)
             }
         } else if remainingSeconds != nil {
             remainingSeconds = nil
         }
 
         heartbeatCounter += 1
-        if capsLockOn, helperInstalled, heartbeatCounter % 2 == 0 {
+        if preventionOn, helperInstalled, heartbeatCounter % 2 == 0 {
             if !helper.writeLease(true), helperError == nil {
                 helperError = "スリープ防止の状態を更新できませんでした。"
             }
@@ -310,12 +294,16 @@ final class AppState: NSObject, ObservableObject {
 
     // MARK: Caps Lock control
 
-    func toggleCapsLock() {
-        requestSetCapsLock(!capsLockOn)
+    func togglePrevention() {
+        requestPrevention(!preventionOn)
     }
 
-    private func requestSetCapsLock(_ target: Bool) {
+    private func requestPrevention(_ target: Bool) {
         guard !preview, !isTogglingCapsLock else { return }
+        if menuOnly {
+            setPrevention(target)
+            return
+        }
         isTogglingCapsLock = true
         toggleQueue.async { [weak self] in
             let result = SystemCapsLockController.set(target)
@@ -327,17 +315,17 @@ final class AppState: NSObject, ObservableObject {
                     self.refreshCapsLock()
                 case .unavailable:
                     self.showError("Caps Lock を切り替えられませんでした。キーボードを確認してください。")
-                    if target == false, self.capsLockOn {
+                    if target == false, self.preventionOn {
                         self.timerEndsAt = Date().addingTimeInterval(2)
                     }
                 case .writeFailed:
                     self.showError("Caps Lock を切り替えられませんでした。")
-                    if target == false, self.capsLockOn {
+                    if target == false, self.preventionOn {
                         self.timerEndsAt = Date().addingTimeInterval(2)
                     }
                 case .verificationFailed:
                     self.showError("Caps Lock の状態を確認できませんでした。")
-                    if target == false, self.capsLockOn {
+                    if target == false, self.preventionOn {
                         self.timerEndsAt = Date().addingTimeInterval(2)
                     }
                 }
@@ -346,6 +334,23 @@ final class AppState: NSObject, ObservableObject {
     }
 
     // MARK: Settings mutations
+
+    func setMenuOnly(_ enabled: Bool) {
+        guard !preview, enabled != menuOnly, !isTogglingCapsLock else { return }
+        menuOnly = enabled
+        Preferences.menuOnly = enabled
+        if enabled {
+            capsTimer?.invalidate()
+            capsTimer = nil
+            capsLockAvailable = true
+            setPrevention(false)
+        } else {
+            setPrevention(false)
+            startCapsPolling()
+            refreshCapsLock(initial: true)
+        }
+        resyncFilter(promptForPermission: false)
+    }
 
     func setPreventAllCaps(_ enabled: Bool) {
         guard preventAllCaps != enabled else { return }
@@ -363,7 +368,7 @@ final class AppState: NSObject, ObservableObject {
         guard keepDisplayAwake != enabled else { return }
         keepDisplayAwake = enabled
         Preferences.keepDisplayAwake = enabled
-        if capsLockOn {
+        if preventionOn {
             sleepService.update(system: true, display: enabled)
         }
     }
@@ -371,14 +376,14 @@ final class AppState: NSObject, ObservableObject {
     func setAutoOffMinutes(_ minutes: Int) {
         let valid = AutoOffOptions.isValid(minutes) ? minutes : 0
         guard valid != autoOffMinutes else {
-            if capsLockOn, valid > 0, timerEndsAt == nil {
+            if preventionOn, valid > 0, timerEndsAt == nil {
                 setTimerEnd(TimerPolicy.endDate(now: Date(), minutes: valid))
             }
             return
         }
         autoOffMinutes = valid
         Preferences.autoOffMinutes = valid
-        if capsLockOn, valid > 0 {
+        if preventionOn, valid > 0 {
             setTimerEnd(TimerPolicy.endDate(now: Date(), minutes: valid))
             remainingSeconds = valid * 60
         } else {
@@ -466,6 +471,7 @@ final class AppState: NSObject, ObservableObject {
     // MARK: Accessibility permission
 
     func requestAccessibilityPermission() {
+        guard !menuOnly else { return }
         guard preventAllCaps else {
             setPreventAllCaps(true)
             resyncFilter(promptForPermission: true)
@@ -474,7 +480,7 @@ final class AppState: NSObject, ObservableObject {
         resyncFilter(promptForPermission: true)
         if filterState != .active {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in
-                guard let self, !AXIsProcessTrusted() else { return }
+                guard let self, !self.menuOnly, !AXIsProcessTrusted() else { return }
                 self.openAccessibilitySettings()
             }
         }
@@ -487,14 +493,14 @@ final class AppState: NSObject, ObservableObject {
     }
 
     private func resyncFilterIfNeeded() {
-        guard preventAllCaps else { return }
+        guard !menuOnly, preventAllCaps else { return }
         if filter.state != .active {
             resyncFilter(promptForPermission: false)
         }
     }
 
     private func resyncFilter(promptForPermission: Bool) {
-        guard preventAllCaps else {
+        guard !menuOnly, preventAllCaps else {
             filter.stop()
             if filterState != .inactive {
                 filterState = .inactive
@@ -526,7 +532,7 @@ final class AppState: NSObject, ObservableObject {
             sleepDisabledUnknown()
             preventionChangedAt = Date()
             verifyCounter = 99
-            _ = helper.writeLease(capsLockOn)
+            _ = helper.writeLease(preventionOn)
             helperNotice = "セットアップが完了しました。"
             verifySleepState()
         case .cancelled:
@@ -557,7 +563,7 @@ final class AppState: NSObject, ObservableObject {
             preventionChangedAt = nil
             helperPhase = .notInstalled
             helperNotice = "ヘルパーを削除しました。通常のスリープに戻ります。"
-            if capsLockOn {
+            if preventionOn {
                 sleepService.update(system: true, display: keepDisplayAwake)
             }
         case .cancelled:
@@ -596,7 +602,7 @@ final class AppState: NSObject, ObservableObject {
             if helperPhase != .notInstalled { helperPhase = .notInstalled }
             return
         }
-        let desired = capsLockOn
+        let desired = preventionOn
         let newPhase: HelperPhase
         if let actual = sleepDisabled, actual == desired {
             newPhase = desired ? .awake : .ready
@@ -618,7 +624,7 @@ final class AppState: NSObject, ObservableObject {
         if helperPhase == .attention || !capsLockAvailable {
             newState = .attention
         } else {
-            newState = capsLockOn ? .awake : .asleep
+            newState = preventionOn ? .awake : .asleep
         }
         if statusIconState != newState {
             statusIconState = newState

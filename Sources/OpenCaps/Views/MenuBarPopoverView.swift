@@ -19,16 +19,14 @@ struct MenuBarPopoverView: View {
 
                 quickCard
 
-                HStack(spacing: 6) {
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: 9.5, weight: .bold))
-                    Text("入力内容は保存も送信もしません。")
-                        .font(OpenCapsFont.body(11))
-                    Spacer()
-                    Text("v\(AppInfo.version)")
-                        .font(OpenCapsFont.rounded(10, weight: .semibold))
-                }
-                .foregroundStyle(Palette.inkMuted)
+                Toggle("メニューバーのみ（Caps Lock 連携なし）", isOn: Binding(
+                    get: { state.menuOnly },
+                    set: { state.setMenuOnly($0) }
+                ))
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .font(OpenCapsFont.label(12))
+                .disabled(state.isTogglingCapsLock)
                 .padding(.horizontal, 6)
             }
             .frame(width: 312, alignment: .leading)
@@ -77,17 +75,17 @@ struct MenuBarPopoverView: View {
                 HStack(alignment: .center, spacing: 6) {
                     VStack(alignment: .leading, spacing: 0) {
                         StatusPill(
-                            text: state.capsLockOn ? "スリープ防止中" : "おやすみ中",
-                            tone: state.capsLockOn ? .blue : .neutral,
+                            text: state.preventionOn ? "スリープ防止中" : "おやすみ中",
+                            tone: state.preventionOn ? .blue : .neutral,
                             showsDot: true
                         )
-                        Text(state.capsLockOn ? "まだ、起きてる。" : "ひとやすみ。")
+                        Text(state.preventionOn ? "まだ、起きてる。" : "ひとやすみ。")
                             .font(OpenCapsFont.display(23))
                             .foregroundStyle(Palette.ink)
                             .lineLimit(1)
                             .minimumScaleFactor(0.82)
                             .padding(.top, 8)
-                        Text(state.capsLockOn
+                        Text(state.menuOnly ? "キーボードとは連動しません。" : state.preventionOn
                              ? "Caps Lock はオンのまま。Mac は眠りません。"
                              : "Caps Lock を押すと、Mac が眠らなくなります。")
                             .font(OpenCapsFont.body(11.5))
@@ -96,16 +94,16 @@ struct MenuBarPopoverView: View {
                             .padding(.top, 3)
                     }
                     Spacer(minLength: 0)
-                    CapsMascotView(mood: state.capsLockOn ? .awake : .asleep, size: 76)
+                    CapsMascotView(mood: state.preventionOn ? .awake : .asleep, size: 76)
                         .frame(width: 76, height: 76)
                 }
 
-                if state.capsLockOn {
+                if state.preventionOn {
                     Button {
-                        state.toggleCapsLock()
+                        state.togglePrevention()
                     } label: {
                         HStack(spacing: 6) {
-                            Image(systemName: "capslock.fill")
+                            Image(systemName: state.menuOnly ? "power" : "capslock.fill")
                                 .font(.system(size: 11.5, weight: .bold))
                             Text("おやすみにする")
                         }
@@ -115,12 +113,12 @@ struct MenuBarPopoverView: View {
                     .disabled(state.isTogglingCapsLock)
                 } else {
                     Button {
-                        state.toggleCapsLock()
+                        state.togglePrevention()
                     } label: {
                         HStack(spacing: 6) {
-                            Image(systemName: "capslock.fill")
+                            Image(systemName: state.menuOnly ? "power" : "capslock.fill")
                                 .font(.system(size: 11.5, weight: .bold))
-                            Text("Caps Lock をオンにする")
+                            Text(state.menuOnly ? "スリープ防止をオンにする" : "Caps Lock をオンにする")
                         }
                         .frame(maxWidth: .infinity)
                     }
@@ -141,7 +139,7 @@ struct MenuBarPopoverView: View {
                             .font(OpenCapsFont.label(13))
                             .foregroundStyle(Palette.ink)
                         Spacer()
-                        if state.capsLockOn, state.autoOffMinutes > 0, let remaining = state.remainingSeconds {
+                        if state.preventionOn, state.autoOffMinutes > 0, let remaining = state.remainingSeconds {
                             StatusPill(
                                 text: "残り \(TimerPolicy.formatRemaining(remaining))",
                                 tone: .blue,
@@ -223,7 +221,7 @@ struct MenuBarPopoverView: View {
         if !state.helperInstalled { return "タップしてセットアップ" }
         switch state.helperPhase {
         case .notInstalled: return ""
-        case .ready: return "Caps Lock オンで作動します"
+        case .ready: return "スリープ防止オンで作動します"
         case .starting: return "準備中…"
         case .awake: return "作動中。蓋を閉じても続きます"
         case .stopping: return "通常のスリープに戻しています…"

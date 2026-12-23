@@ -5,7 +5,7 @@ import OpenCapsCore
 /// Tiny root daemon that owns the persistent `pmset -a disablesleep` flag.
 ///
 /// It accepts no commands from the app. Instead it watches a lease file that the
-/// logged-in user's OpenCaps app refreshes while Caps Lock is on. A stale or
+/// logged-in user's OpenCaps app refreshes while sleep prevention is on. A stale or
 /// inactive lease always restores normal sleep, including after a crash or reboot.
 
 private let pmsetPath = "/usr/bin/pmset"

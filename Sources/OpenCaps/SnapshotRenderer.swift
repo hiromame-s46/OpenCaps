@@ -88,7 +88,7 @@ enum SnapshotRenderer {
         state.filterState = .active
         state.helperInstalled = true
         state.helperPhase = .ready
-        state.capsLockOn = false
+        state.preventionOn = false
         state.autoOffMinutes = 0
         state.keepDisplayAwake = false
 
@@ -98,7 +98,7 @@ enum SnapshotRenderer {
             to: directory.appendingPathComponent("home-off.png")
         )
 
-        state.capsLockOn = true
+        state.preventionOn = true
         state.helperPhase = .awake
         state.autoOffMinutes = 60
         state.keepDisplayAwake = true
@@ -112,7 +112,7 @@ enum SnapshotRenderer {
         )
 
         // Settings (helper ready, permission granted)
-        state.capsLockOn = false
+        state.preventionOn = false
         state.helperPhase = .ready
         state.keepDisplayAwake = true
         state.autoOffMinutes = 30
@@ -141,7 +141,7 @@ enum SnapshotRenderer {
 
         // Home without helper, permission required
         state.selectedPage = .home
-        state.capsLockOn = false
+        state.preventionOn = false
         state.filterState = .permissionRequired
         state.keepDisplayAwake = false
 
@@ -159,7 +159,7 @@ enum SnapshotRenderer {
         state.filterState = .active
         state.helperInstalled = true
         state.helperPhase = .ready
-        state.capsLockOn = false
+        state.preventionOn = false
 
         try render(
             MenuBarPopoverView().environmentObject(state),
@@ -167,7 +167,7 @@ enum SnapshotRenderer {
             to: directory.appendingPathComponent("popover-off.png")
         )
 
-        state.capsLockOn = true
+        state.preventionOn = true
         state.helperPhase = .awake
         state.autoOffMinutes = 60
         state.keepDisplayAwake = true

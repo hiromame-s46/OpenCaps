@@ -11,7 +11,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 16) {
                 header
                 sleepCard
-                typingCard
+                if !state.menuOnly { typingCard }
                 generalCard
                 footer
             }
@@ -26,7 +26,7 @@ struct SettingsView: View {
                 Task { await state.uninstallHelper() }
             }
         } message: {
-            Text("蓋を閉じたままスリープしない機能が使えなくなります。Caps Lock でのスリープ防止は、蓋を開けている間は引き続き使えます。")
+            Text("蓋を閉じたままスリープしない機能が使えなくなります。スリープ防止は、蓋を開けている間は引き続き使えます。")
         }
     }
 
@@ -42,8 +42,8 @@ struct SettingsView: View {
             }
             Spacer()
             StatusPill(
-                text: state.capsLockOn ? "スリープ防止中" : "おやすみ中",
-                tone: state.capsLockOn ? .blue : .neutral,
+                text: state.preventionOn ? "スリープ防止中" : "おやすみ中",
+                tone: state.preventionOn ? .blue : .neutral,
                 showsDot: true
             )
         }
@@ -79,7 +79,7 @@ struct SettingsView: View {
                 tint: Color(hex: 0xC78316),
                 background: Palette.amberSoft,
                 title: "画面もオンのままにする",
-                subtitle: "Caps Lock オン中、自動で画面が暗くなりません。"
+                subtitle: "スリープ防止中、自動で画面が暗くなりません。"
             ) {
                 Toggle("", isOn: Binding(
                     get: { state.keepDisplayAwake },
@@ -100,7 +100,7 @@ struct SettingsView: View {
                     title: "自動オフタイマー",
                     subtitle: timerDescription
                 ) {
-                    if state.autoOffMinutes > 0, state.capsLockOn, let remaining = state.remainingSeconds {
+                    if state.autoOffMinutes > 0, state.preventionOn, let remaining = state.remainingSeconds {
                         StatusPill(
                             text: "残り \(TimerPolicy.formatRemaining(remaining))",
                             tone: .blue,
@@ -148,11 +148,11 @@ struct SettingsView: View {
     private var helperDescription: String {
         if state.helperInstalled {
             switch state.helperPhase {
-            case .ready: return "セットアップ済み。Caps Lock オン中は蓋を閉じても動き続けます。"
+            case .ready: return "セットアップ済み。スリープ防止中は蓋を閉じても動き続けます。"
             case .starting: return "蓋を閉じても眠らないよう準備しています…"
             case .awake: return "作動中。いまは蓋を閉じてもスリープしません。"
             case .stopping: return "通常のスリープに戻しています…"
-            case .attention: return "スリープ設定を確認できませんでした。Caps Lock を入れ直すか、再セットアップしてください。"
+            case .attention: return "スリープ設定を確認できませんでした。スリープ防止を入れ直すか、再セットアップしてください。"
             case .notInstalled: return ""
             }
         }
@@ -183,12 +183,12 @@ struct SettingsView: View {
 
     private var timerDescription: String {
         if state.autoOffMinutes == 0 {
-            return "オフ。Caps Lock をオフにするまで起きたままにします。"
+            return "オフ。スリープ防止をオフにするまで起きたままにします。"
         }
-        if state.capsLockOn, let remaining = state.remainingSeconds {
+        if state.preventionOn, let remaining = state.remainingSeconds {
             return "あと \(TimerPolicy.formatRemaining(remaining)) で自動的にオフにします。"
         }
-        return "Caps Lock をオンにしてから \(AutoOffOptions.label(for: state.autoOffMinutes)) 後に自動でオフにします。"
+        return "スリープ防止をオンにしてから \(AutoOffOptions.label(for: state.autoOffMinutes)) 後に自動でオフにします。"
     }
 
     // MARK: Typing

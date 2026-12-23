@@ -12,7 +12,7 @@ struct SidebarView: View {
             }
             .padding(.top, 52)
 
-            Text("Caps Lock は、起こしたままのスイッチ。")
+            Text(state.menuOnly ? "メニューバーから操作できます。" : "Caps Lock は、起こしたままのスイッチ。")
                 .font(OpenCapsFont.body(11.5, weight: .medium))
                 .foregroundStyle(Palette.inkSoft)
                 .padding(.top, 10)
@@ -97,17 +97,17 @@ struct SidebarView: View {
 
     private var statusCard: some View {
         HStack(spacing: 8) {
-            CapsMascotView(mood: state.capsLockOn ? .awake : .asleep, size: 46)
+            CapsMascotView(mood: state.preventionOn ? .awake : .asleep, size: 46)
                 .frame(width: 46, height: 46)
             VStack(alignment: .leading, spacing: 2) {
-                Text(state.capsLockOn ? "いまは、起きてる" : "いまは、おやすみ中")
+                Text(state.preventionOn ? "いまは、起きてる" : "いまは、おやすみ中")
                     .font(OpenCapsFont.label(12))
                     .foregroundStyle(Palette.ink)
                     .lineLimit(1)
-                Text("Caps Lock \(state.capsLockOn ? "オン" : "オフ")")
+                Text(state.menuOnly ? "メニューバーのみ" : "Caps Lock \(state.preventionOn ? "オン" : "オフ")")
                     .font(OpenCapsFont.body(10.5, weight: .medium))
                     .foregroundStyle(Palette.inkSoft)
-                if let remaining = state.remainingSeconds, state.capsLockOn, state.autoOffMinutes > 0 {
+                if let remaining = state.remainingSeconds, state.preventionOn, state.autoOffMinutes > 0 {
                     Text("あと \(TimerPolicy.formatRemaining(remaining))")
                         .font(OpenCapsFont.rounded(10.5, weight: .bold))
                         .foregroundStyle(Palette.blueDeep)
@@ -121,11 +121,11 @@ struct SidebarView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(state.capsLockOn ? Palette.blueWash.opacity(0.68) : Palette.blueMist)
+                .fill(state.preventionOn ? Palette.blueWash.opacity(0.68) : Palette.blueMist)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(Palette.blue.opacity(state.capsLockOn ? 0.22 : 0.08), lineWidth: 1)
+                .strokeBorder(Palette.blue.opacity(state.preventionOn ? 0.22 : 0.08), lineWidth: 1)
         )
     }
 }
