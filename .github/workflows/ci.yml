@@ -12,7 +12,7 @@ permissions:
 jobs:
   build-and-test:
     name: Build & test (macOS)
-    runs-on: macos-15
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && 'macos-15' || 'macos-15-intel' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -29,6 +29,8 @@ jobs:
         run: swift test
 
       - name: Build universal app bundle (ad-hoc signed)
+        env:
+          OPENCAPS_USE_PREVIEW_ICON: ${{ runner.arch == 'X64' && '1' || '0' }}
         run: ./scripts/build-app.sh release
 
       - name: Verify app bundle
@@ -39,7 +41,9 @@ jobs:
           test -x dist/OpenCaps.app/Contents/Resources/scripts/install-helper.sh
           test -f dist/OpenCaps.app/Contents/Resources/Fonts/MPLUSRounded1c-Black.ttf
 
+      # Hosted Intel runners lack Metal. Use workflow_dispatch for SwiftUI rendering.
       - name: Render previews (smoke test)
+        if: runner.arch == 'ARM64'
         run: |
           rm -rf "$RUNNER_TEMP/previews"
           dist/OpenCaps.app/Contents/MacOS/OpenCaps --snapshot "$RUNNER_TEMP/previews"

@@ -69,7 +69,11 @@ printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 echo "==> rendering app icon"
 ICON_MASTER="$DIST/icon-1024.png"
-"$APP/Contents/MacOS/OpenCaps" --render-icon "$ICON_MASTER"
+if [[ "${OPENCAPS_USE_PREVIEW_ICON:-0}" == "1" ]]; then
+  /bin/cp "$ROOT/previews/icon-1024.png" "$ICON_MASTER"
+else
+  "$APP/Contents/MacOS/OpenCaps" --render-icon "$ICON_MASTER"
+fi
 
 ICONSET="$DIST/AppIcon.iconset"
 /bin/rm -rf "$ICONSET"

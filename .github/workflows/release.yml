@@ -11,7 +11,7 @@ permissions:
 jobs:
   release:
     name: Build & publish release
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -33,6 +33,8 @@ jobs:
         run: swift test
 
       - name: Build universal app bundle (ad-hoc signed)
+        env:
+          OPENCAPS_USE_PREVIEW_ICON: ${{ runner.arch == 'X64' && '1' || '0' }}
         run: ./scripts/build-app.sh release
 
       - name: Package DMG, ZIP and checksums
