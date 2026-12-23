@@ -64,18 +64,6 @@ struct OnboardingView: View {
 
                 Spacer()
 
-                if step == 0 {
-                    Button("メニューバーのみで使う") {
-                        state.setMenuOnly(true)
-                        withAnimation(.easeInOut(duration: 0.22)) { step = 3 }
-                    }
-                    .disabled(state.isTogglingCapsLock)
-                    .buttonStyle(.plain)
-                    .font(OpenCapsFont.label(13))
-                    .foregroundStyle(Palette.blueDeep)
-                    .padding(.trailing, 16)
-                }
-
                 Button("あとで") {
                     state.finishOnboarding()
                 }
@@ -124,35 +112,32 @@ struct OnboardingView: View {
             Wordmark(size: 50)
                 .padding(.top, 6)
 
-            Text("Caps Lock で、Mac を起こしたまま。")
+            Text("スリープ防止の操作方法を選択")
                 .font(OpenCapsFont.heading(28))
-                .foregroundStyle(Palette.ink)
                 .padding(.top, 14)
-
-            Text("Caps Lock をオンにするだけ。\n眠らないスイッチに変わります。")
-                .font(OpenCapsFont.body(15.5))
+            Text("あとから設定やメニューバーで変更できます。")
+                .font(OpenCapsFont.body(15))
                 .foregroundStyle(Palette.inkSoft)
-                .multilineTextAlignment(.center)
-                .lineSpacing(5)
                 .padding(.top, 10)
 
-            Button {
-                state.setMenuOnly(false)
-                withAnimation(.easeInOut(duration: 0.22)) { step = 1 }
-            } label: {
-                Text(state.menuOnly ? "Caps Lock と連携する" : "はじめる")
+            HStack(spacing: 16) {
+                Button("メニューバーのみ") {
+                    state.setMenuOnly(true)
+                    withAnimation { step = 3 }
+                }
+                .buttonStyle(PrimaryButtonStyle(fontSize: 16, horizontal: 28, vertical: 15))
+                Button("Caps Lock と連携") {
+                    state.setMenuOnly(false)
+                    withAnimation { step = 1 }
+                }
+                .buttonStyle(SecondaryButtonStyle(fontSize: 16, horizontal: 28, vertical: 15))
             }
-            .buttonStyle(PrimaryButtonStyle(fontSize: 17, horizontal: 58, vertical: 16))
-            .padding(.top, 26)
-
-            HStack(spacing: 8) {
-                MiniKeycap(text: "caps lock", highlighted: true)
-                Text("押すだけ")
-                    .font(OpenCapsFont.label(12))
-                    .foregroundStyle(Palette.inkSoft)
-                Sparkle(size: 10, color: Palette.blue)
-            }
-            .padding(.top, 18)
+            .disabled(state.isTogglingCapsLock)
+            .padding(.top, 24)
+            Text("メニューバーのみなら、キーボードの監視やアクセシビリティの許可は不要です。")
+                .font(OpenCapsFont.body(12))
+                .foregroundStyle(Palette.inkSoft)
+                .padding(.top, 14)
         }
     }
 

@@ -143,3 +143,24 @@ struct SleepStateParserTests {
         #expect(SleepStateParser.sleepDisabled(fromPMSetOutput: output) == true)
     }
 }
+
+@Suite("Release")
+struct ReleaseTests {
+    @Test("Only newer stable versions and matching zip digests are accepted")
+    func versionAndAsset() throws {
+        let json = #"""
+        {"tag_name":"v1.10.0","assets":[{"name":"OpenCaps-1.10.0.zip","digest":"sha256:abc"}],"draft":false,"prerelease":false}
+        """#
+        let release = try JSONDecoder().decode(Release.self, from: Data(json.utf8))
+        #expect(release.isNewer(than: "1.9.9"))
+        #expect(!release.isNewer(than: "1.10.0"))
+        #expect(!release.isNewer(than: "2.0.0"))
+        #expect(release.matchesArchive(sha256: "abc"))
+        #expect(!release.matchesArchive(sha256: "def"))
+        for invalid in ["v2.0.0-beta", "v2.0", "v2.0.0/../"] {
+            let data = Data(json.replacingOccurrences(of: "v1.10.0", with: invalid).utf8)
+            let candidate = try JSONDecoder().decode(Release.self, from: data)
+            #expect(!candidate.isNewer(than: "1.0.0"))
+        }
+    }
+}

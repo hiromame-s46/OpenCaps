@@ -3,8 +3,8 @@ import Foundation
 public enum AppInfo {
     public static let appName = "OpenCaps"
     public static let bundleIdentifier = "com.opencaps.app"
-    public static let version = "1.0.0"
-    public static let build = "1"
+    public static let version = "1.1.0"
+    public static let build = "2"
 
     public static let helperLabel = "com.opencaps.helper"
     public static let helperInstallPath = "/Library/PrivilegedHelperTools/com.opencaps.helper"

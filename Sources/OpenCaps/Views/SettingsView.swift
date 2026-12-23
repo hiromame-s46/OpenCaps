@@ -12,6 +12,7 @@ struct SettingsView: View {
                 header
                 sleepCard
                 if !state.menuOnly { typingCard }
+                UpdateCard(updates: state.updates)
                 generalCard
                 footer
             }
@@ -53,6 +54,21 @@ struct SettingsView: View {
 
     private var sleepCard: some View {
         SettingsCard(icon: "moon.zzz.fill", tint: Palette.blueDeep, title: "スリープ") {
+            SettingRow(
+                icon: "menubar.rectangle",
+                tint: Palette.blueDeep,
+                background: Palette.blueMist,
+                title: "メニューバーのみで操作",
+                subtitle: "オンにすると Caps Lock の監視と入力補正を停止します。"
+            ) {
+                Toggle("メニューバーのみ", isOn: Binding(
+                    get: { state.menuOnly }, set: { state.setMenuOnly($0) }
+                ))
+                .toggleStyle(NaniToggleStyle())
+                .labelsHidden()
+                .disabled(state.isTogglingCapsLock)
+            }
+            SettingsDivider()
             SettingRow(
                 icon: "laptopcomputer",
                 tint: Palette.blueDeep,
@@ -441,6 +457,51 @@ private struct SettingRow<Trailing: View>: View {
             Spacer(minLength: 10)
             trailing()
                 .fixedSize(horizontal: true, vertical: false)
+        }
+    }
+}
+
+struct UpdateBadge: View {
+    @EnvironmentObject private var state: AppState
+    @ObservedObject var updates: Updates
+
+    var body: some View {
+        if updates.available != nil {
+            Button("更新あり") { state.openWindow(page: .settings) }
+                .buttonStyle(.plain)
+                .foregroundStyle(Palette.blueDeep)
+                .font(OpenCapsFont.label(11))
+        }
+    }
+}
+
+private struct UpdateCard: View {
+    @EnvironmentObject private var state: AppState
+    @ObservedObject var updates: Updates
+
+    var body: some View {
+        SettingsCard(icon: "arrow.down.circle.fill", tint: Palette.blueDeep, title: "アップデート  v\(AppInfo.version)") {
+            Toggle("1日1回、自動で更新を確認", isOn: $updates.automatic)
+                .toggleStyle(.switch)
+                .font(OpenCapsFont.label(14))
+            SettingsDivider()
+            HStack {
+                Text(updates.message)
+                    .font(OpenCapsFont.body(12))
+                Spacer()
+                Button("今すぐ確認") { Task { await updates.check() } }
+                    .disabled(updates.busy)
+                if updates.available != nil {
+                    Button("更新して再起動") { Task { await updates.install() } }
+                        .disabled(updates.busy || state.helperBusy || !state.canManageLoginItem)
+                }
+            }
+            if updates.available != nil {
+                Text(state.canManageLoginItem ? "再起動時にスリープ防止が一時解除されます。" : "アプリケーションフォルダに移動してから更新してください。")
+                    .font(OpenCapsFont.body(12))
+            }
+            Link("GitHub Releases を開く", destination: URL(string: "https://github.com/hiromame-s46/OpenCaps/releases/latest")!)
+                .padding(.top, 8)
         }
     }
 }

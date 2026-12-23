@@ -40,6 +40,7 @@ struct MenuBarPopoverView: View {
         HStack(spacing: 9) {
             AppIconArtwork(size: 30)
             Wordmark(size: 18)
+            UpdateBadge(updates: state.updates)
             Spacer()
             Button {
                 state.openWindow(page: .settings)

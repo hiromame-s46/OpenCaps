@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/ja/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-23
+
+### Added
+
+- 初回案内、設定、メニューバーで選べる「メニューバーのみ」モード。
+- GitHub Releases の自動・手動確認と、アプリ内からの更新・再起動。
+
 ## [1.0.0] - 2026-12-18
 
 ### Added

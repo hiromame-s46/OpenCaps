@@ -59,6 +59,7 @@ final class AppState: NSObject, ObservableObject {
     var openWindowHandler: ((MainPage) -> Void)?
     var quitHandler: (() -> Void)?
 
+    let updates = Updates()
     let preview: Bool
 
     private let hardwareReader = SystemCapsLockStateReader()
@@ -128,6 +129,7 @@ final class AppState: NSObject, ObservableObject {
     func start() {
         guard !preview, !started else { return }
         started = true
+        updates.schedule()
 
         filter.onCapsLockKey = { [weak self] in
             DispatchQueue.main.async {
